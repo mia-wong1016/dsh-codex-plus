@@ -57,7 +57,7 @@ llm-pi-ai:
       baseURL: https://chatgpt.com/backend-api
 ```
 
-Only that provider entry is replaced through `settingsController.mutate()`. No fixed settings-file path is assumed, and every other provider remains untouched. The profile declares the complete eight-model catalog, including `gpt-6-luna` and `gpt-6-sol`.
+Only that provider entry is replaced through `settingsController.mutate()`. No fixed settings-file path is assumed, and every other provider remains untouched. On Windows, the installed OpenAI.Codex Desktop application's bundled CLI is preferred over stale hashed CLI copies (explicit `codexBin` / `DSH_CODEX_BIN` still overrides). The plugin uses that CLI's official app-server `model/list` (all pages, `includeHidden: true`), admitting normal listed models plus the Desktop-visible, locally verified callable `gpt-5.6-sol`. Other hidden models, including internal review and reserved entries, are excluded. If live listing fails, local `models_cache.json` is filtered with the same selection and API-support check; missing cache falls back to the built-in catalog. Input modalities are limited to the `text` and `image` values accepted by DSH, so newer Codex catalog values such as `audio` cannot invalidate the provider profile. The panel shows the source, exception note, and fallback warning. Reasoning levels are limited to the Codex model catalog's advertised supported levels; unsupported `none` is not offered as Off. Existing sessions saved with Off must select a supported effort and start a new session after sync. This targets the Codex Desktop model choices, not every ChatGPT web-chat model.
 
 **Token upkeep**
 

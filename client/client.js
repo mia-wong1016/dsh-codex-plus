@@ -36,7 +36,9 @@ const CSS = [
   '.cdxp-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px;}',
   '.cdxp-title{font-weight:600;font-size:12px;}',
   '.cdxp-pct{font-variant-numeric:tabular-nums;font-weight:600;}',
-  '.cdxp-meta{color:var(--dsw-alias-label-secondary);font-size:11px;margin-top:4px;}',
+  '.cdxp-meta{color:var(--dsw-alias-label-secondary);font-size:11px;margin-top:4px;overflow-wrap:anywhere;}',
+  '.cdxp-model-list{margin:6px 0 0;padding:0;list-style:none;max-height:180px;overflow:auto;}',
+  '.cdxp-model-list li{font-size:11px;line-height:1.5;overflow-wrap:anywhere;padding:2px 0;border-bottom:1px solid var(--dsw-alias-border-l1);}',
   '.cdxp-bar{height:6px;border-radius:4px;background:var(--dsw-alias-bg-layer-2);margin-top:8px;overflow:hidden;}',
   '.cdxp-bar i{display:block;height:100%;background:var(--dsw-alias-brand-primary);}',
   '.cdxp-bar.warn i{background:var(--dsw-alias-state-warn-primary);}',
@@ -136,15 +138,50 @@ function WindowCard({ win, fallback }) {
       `已用 ${typeof used === 'number' ? `${Math.round(used)}%` : '—'} · 重置时间 ${fmtWhen(win.resetsAt)}`))
 }
 
+function sourceLabel(source) {
+  if (source === 'codex app-server model/list') return 'Codex 应用实时模型目录'
+  if (source === 'models_cache.json') return '本地模型缓存（回退）'
+  if (source === 'fallback') return '插件内置目录（回退）'
+  return source ? String(source) : '未知'
+}
+
+function ProviderCard({ provider, busy, onSyncModels }) {
+  const names = provider && Array.isArray(provider.models) ? provider.models : []
+  return React.createElement('div', { className: 'cdxp-card' },
+    React.createElement('div', { className: 'cdxp-row' },
+      React.createElement('span', { className: 'cdxp-title' }, 'DSH Codex 模型目录'),
+      React.createElement('span', { className: 'cdxp-pct' }, provider && provider.ok ? '已接入' : '未接入')),
+    React.createElement('div', { className: 'cdxp-meta' },
+      `${String((provider && provider.registeredAs) || 'openai-codex')} · ${names.length} 个模型 · ${provider && provider.tokenExpiresAt ? `token 到期 ${fmtWhen(provider.tokenExpiresAt)}` : 'token 未知'}`),
+    provider && provider.catalogSource ? React.createElement('div', { className: 'cdxp-meta' }, `模型来源：${sourceLabel(provider.catalogSource)}`) : null,
+    provider && provider.catalogWarning ? React.createElement('div', { className: 'cdxp-err' }, `实时目录不可用，已回退：${String(provider.catalogWarning)}`) : null,
+    provider && provider.catalogNote ? React.createElement('div', { className: 'cdxp-meta' }, String(provider.catalogNote)) : null,
+    names.length > 0 ? React.createElement('ul', { className: 'cdxp-model-list', 'aria-label': 'Codex 模型 ID 清单' },
+      names.map((name, index) => React.createElement('li', { key: `${String(name)}:${index}`, title: String(name) }, String(name)))) : null,
+    provider && provider.error ? React.createElement('div', { className: 'cdxp-err' }, String(provider.error)) : null,
+    React.createElement('div', { className: 'cdxp-actions' },
+      React.createElement('button', { className: 'cdxp-btn', disabled: busy, onClick: onSyncModels }, '同步/续期 Codex 模型')))
+}
+
 function StatusBody(props) {
   const status = props.status
   if (!status) {
-    return React.createElement('div', { className: 'cdxp-empty' }, props.error ? String(props.error) : '尚未获取额度信息')
+    return React.createElement('div', null,
+      React.createElement(ProviderCard, { provider: props.provider, busy: props.busy, onSyncModels: props.onSyncModels }),
+      props.syncMessage ? React.createElement('div', { className: props.syncMessage.startsWith('已同步') && !props.syncMessage.includes('刷新失败') && !props.syncMessage.includes('回退') ? 'cdxp-ok' : 'cdxp-err' }, props.syncMessage) : null,
+      React.createElement('div', { className: 'cdxp-empty' }, props.error ? String(props.error) : '尚未获取额度信息'),
+      React.createElement('div', { className: 'cdxp-actions' },
+        React.createElement('button', { className: 'cdxp-btn', disabled: props.busy, onClick: props.onRefresh }, '刷新状态')))
   }
   const snapshot = status.rateLimits || null
   const credits = status.resetCredits || null
   const account = status.account || {}
-  const children = []
+  const children = [React.createElement(ProviderCard, {
+    key: 'provider',
+    provider: status.provider || props.provider,
+    busy: props.busy,
+    onSyncModels: props.onSyncModels,
+  })]
   if (!status.ok) {
     children.push(React.createElement('div', { className: 'cdxp-err', key: 'err' }, `读取失败：${String(status.error || 'unknown')}`))
   }
@@ -195,19 +232,7 @@ function StatusBody(props) {
         onClick: props.onReset,
       }, props.busy ? '处理中…' : '使用所选重置券'),
       React.createElement('button', { className: 'cdxp-btn', disabled: props.busy, onClick: props.onRefresh }, '刷新'))))
-  const provider = status.provider || null
-  const modelNames = provider && Array.isArray(provider.models) ? provider.models.slice(0, 8).join(', ') : ''
-  children.push(React.createElement('div', { className: 'cdxp-card', key: 'provider' },
-    React.createElement('div', { className: 'cdxp-row' },
-      React.createElement('span', { className: 'cdxp-title' }, 'DSH 模型提供方'),
-      React.createElement('span', { className: 'cdxp-pct' }, provider && provider.ok ? '已接入' : '未接入')),
-    React.createElement('div', { className: 'cdxp-meta' },
-      `${String((provider && provider.registeredAs) || 'openai-codex')} · ${provider && Array.isArray(provider.models) ? provider.models.length : 0} 个模型 · ${provider && provider.tokenExpiresAt ? `token 到期 ${fmtWhen(provider.tokenExpiresAt)}` : 'token 未知'}`),
-    modelNames ? React.createElement('div', { className: 'cdxp-meta' }, `模型：${modelNames}`) : null,
-    provider && provider.error ? React.createElement('div', { className: 'cdxp-err' }, String(provider.error)) : null,
-    React.createElement('div', { className: 'cdxp-actions' },
-      React.createElement('button', { className: 'cdxp-btn', disabled: props.busy, onClick: props.onSyncModels }, '同步/续期 Codex 模型'))))
-  if (props.syncMessage) children.push(React.createElement('div', { className: 'cdxp-ok', key: 'sync' }, props.syncMessage))
+  if (props.syncMessage) children.splice(1, 0, React.createElement('div', { className: props.syncMessage.startsWith('已同步') && !props.syncMessage.includes('刷新失败') && !props.syncMessage.includes('回退') ? 'cdxp-ok' : 'cdxp-err', key: 'sync' }, props.syncMessage))
   if (props.resetMessage) children.push(React.createElement('div', { className: 'cdxp-ok', key: 'reset' }, props.resetMessage))
   if (status.fetchedAt) {
     children.push(React.createElement('div', { className: 'cdxp-empty', key: 'fetched', style: { marginTop: '6px' } },
@@ -223,6 +248,7 @@ function createController() {
   let open = false
   let resetMessage = ''
   let syncMessage = ''
+  let lastProvider = null
   let selectedCreditId = ''
   const listeners = new Set()
   const availableCredits = (nextStatus) => {
@@ -250,7 +276,7 @@ function createController() {
       return () => listeners.delete(listener)
     },
     get() {
-      return { status, error, busy, open, resetMessage, syncMessage, selectedCreditId }
+      return { status, error, busy, open, resetMessage, syncMessage, lastProvider, selectedCreditId }
     },
     selectCredit(id) {
       if (availableCredits(status).some((credit) => String(credit.id) === id)) selectedCreditId = id
@@ -267,6 +293,7 @@ function createController() {
       emit()
       try {
         status = await requestJson('/codex-plus/status')
+        lastProvider = status.provider || lastProvider
         reconcileCredit()
       } catch (cause) {
         error = String((cause && cause.message) || cause)
@@ -320,8 +347,27 @@ function createController() {
       try {
         const result = await requestJson('/codex-plus/sync', { method: 'POST' })
         if (result && result.ok) {
+          // The sync response describes the registered provider, but the panel renders
+          // from status.provider. Refresh the whole snapshot so the two counts agree.
+          try {
+            const nextStatus = await requestJson('/codex-plus/status')
+            if (!nextStatus.provider || !nextStatus.provider.ok || !Array.isArray(nextStatus.provider.models) || !Array.isArray(result.models) ||
+                nextStatus.provider.models.length !== result.models.length ||
+                nextStatus.provider.models.some((name, index) => name !== result.models[index])) {
+              throw new Error('模型状态与同步结果不一致')
+            }
+            status = nextStatus
+            lastProvider = nextStatus.provider
+            reconcileCredit()
+          } catch (cause) {
+            // The provider was synchronized even if the quota snapshot could not load.
+            status = { ...(status || {}), provider: result }
+            lastProvider = result
+            syncMessage = `状态刷新失败：${String((cause && cause.message) || cause)}；模型已同步`
+          }
           const count = Array.isArray(result.models) ? result.models.length : 0
-          syncMessage = `已同步 ${String(result.registeredAs || 'openai-codex')}：${count} 个模型${result.tokenRefreshed ? '（已续期 token）' : ''}`
+          const summary = `已同步 ${String(result.registeredAs || 'openai-codex')}：${count} 个模型（${sourceLabel(result.catalogSource)}）${result.catalogWarning ? `；实时目录回退：${String(result.catalogWarning)}` : ''}${result.catalogNote ? `；${String(result.catalogNote)}` : ''}${result.tokenRefreshed ? '（已续期 token）' : ''}`
+          syncMessage = syncMessage ? `${summary}；${syncMessage}` : summary
         } else {
           syncMessage = `同步失败：${String((result && result.error) || 'unknown')}`
         }
@@ -369,11 +415,11 @@ function apply(ctx) {
       if (next) controller.refresh()
     }
     if (!wide) {
-      return React.createElement('button', { className: 'cdxp-chip', title: 'Codex Plus 订阅额度（点击打开面板）', onClick: toggle },
+      return React.createElement('button', { className: 'cdxp-chip', title: 'Codex 模型目录与订阅额度（点击打开面板）', onClick: toggle },
         React.createElement('i', null),
         React.createElement('b', null, fmtRemain(used5)))
     }
-    return React.createElement('button', { className: 'cdxp-chip', title: 'Codex Plus 订阅额度，点击打开面板', onClick: toggle },
+    return React.createElement('button', { className: 'cdxp-chip', title: 'Codex 模型目录与订阅额度，点击打开面板', onClick: toggle },
       React.createElement('i', null),
       React.createElement('b', null, 'Codex'),
       React.createElement('em', null, '5h'),
@@ -397,9 +443,10 @@ function apply(ctx) {
         React.createElement('h3', null, 'Codex Plus 订阅'),
         React.createElement('button', { className: 'cdxp-btn', onClick: () => controller.setOpen(false) }, '关闭')),
       React.createElement('div', { className: 'cdxp-sub' },
-        '额度 · 重置券 · DSH 模型提供方（使用所选重置券不可撤销）'),
+        'Codex 模型目录 · 额度 · 重置券（使用所选重置券不可撤销）'),
       React.createElement(StatusBody, {
         status: state.status,
+        provider: state.lastProvider,
         error: state.error,
         busy: state.busy,
         resetMessage: state.resetMessage,

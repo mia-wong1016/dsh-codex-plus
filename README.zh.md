@@ -6,8 +6,7 @@
 
 1. **看得见订阅额度** —— 侧边栏显示 5 小时窗口、一周窗口的剩余额度与剩余重置券数量，
    点开有详细面板；
-2. **能用订阅的模型** —— 读取额度时自动把订阅线路注册进 DSH，Codex 模型随即出现在
-   模型选择器里（完整 8 模型目录，含 `gpt-6-luna`、`gpt-6-sol`）；
+2. **能用订阅的模型** —— 读取额度时自动把订阅线路注册进 DSH，并从 Codex 本机模型缓存动态同步当前可见、支持 API 的模型到模型选择器；
 3. **能指定重置券** —— 面板逐张提供单选项，按钮只消耗所选的 1 张重置券，重置 5 小时 + 一周窗口；
 4. **凭证自动续期** —— access token 快过期时自动续期并写回，不用你手动换 key。
 
@@ -49,6 +48,10 @@ llm-pi-ai:
 
 - 只改动 `providers.openai-codex` 这一个条目：合并按行进行、幂等，
   **你已有的其他 provider（例如 `local`）与文件格式都保持原样**；
+- Windows 优先使用**当前已安装的 OpenAI.Codex 桌面应用内置 CLI**；`DSH_CODEX_BIN` 或显式 `codexBin` 仍可覆盖。不会误用旧安装遗留的哈希目录 CLI，避免模型数量由旧版本决定。
+- 模型目录优先读取该 CLI 官方 `app-server model/list`（`includeHidden: true`，自动翻页），仅纳入常规模型及桌面应用选项中经核实可调用的 `gpt-5.6-sol`；`gpt-reserve`、`gpt-5.6-terra`、`codex-auto-review` 等其他隐藏模型不注册。本地 `~/.codex/models_cache.json` 仅在实时目录不可用时回退，同样仅选 `visibility: list` 和 `gpt-5.6-sol`，且需支持 API；缓存不可用时使用内置兼容目录。此清单针对 Codex 桌面应用的模型选项，非 ChatGPT 网页聊天的全部模型；面板显示来源、隐藏模型说明及回退原因；
+- 输入模态只注册 DSH 当前支持的 `text` 与 `image`；Codex 目录新增的 `audio` 等模态会被安全忽略，避免整个 provider 配置因 schema 校验失败而无法同步；
+- 推理档位只注册 Codex 当前目录明确列出的选项（如 low、medium、high、xhigh、max），不会将不支持的 `none` 伪装成“关闭”档位；已经在旧会话选择“关闭”的，请重新选择该模型实际支持的档位并开启新会话；
 - 已有的 provider 块会被原样保留，不会重复插入；
 - 只要额度面板、想自己接 provider 的，把 `syncProviders` 设为 `false` 即可完全跳过写配置。
 
