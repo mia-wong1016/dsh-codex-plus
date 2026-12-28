@@ -94,6 +94,7 @@ useful for a second opinion, a fresh-context review, or an independent subtask.
   then Windows fallbacks under `%LOCALAPPDATA%\OpenAI\Codex\bin\<hash>\codex.exe`
   and `%APPDATA%\npm\codex.cmd|exe`. A real `.exe` is preferred over command shims.
 - The Codex home is `DSH_CODEX_HOME`, else `~/.codex` on both platforms.
+- DSH 0.1, 0.2, 0.3, and 0.4 release lines are supported; DSH 0.5 is not declared compatible yet.
 - Node 20 or newer. No Python, no extra npm dependency.
 
 ## Install

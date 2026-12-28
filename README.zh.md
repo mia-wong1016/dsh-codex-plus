@@ -92,6 +92,7 @@ llm-pi-ai:
   `%LOCALAPPDATA%\OpenAI\Codex\bin\<hash>\codex.exe` 与 `%APPDATA%\npm\codex.cmd|exe`；
   Windows 上优先使用真实 `.exe`，再考虑命令垫片。
 - Codex home：`DSH_CODEX_HOME`，否则两个平台都使用 `~/.codex`。
+- **DSH：支持 0.1、0.2、0.3 与 0.4 版本线；尚未声明兼容 DSH 0.5。**
 - **Node 20+**。不需要 Python，无额外 npm 依赖（只用 Node 内置模块）。
 
 ## 安装

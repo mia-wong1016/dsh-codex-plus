@@ -5,7 +5,7 @@
  * This file is the SHIPPED bundle, not ESM source: the DSH browser runtime consumes
  * `window.__ModuleLoader__.load({ id, factory })` with a CommonJS-style factory, so the package
  * publishes that form directly. Consequences of the factory form: `ctx.slots` is available
- * directly (the entry declares `inject: ['timer', 'slots']`), and plugin CSS is injected with a
+ * directly (the entry declares `inject: ['std:timer', 'slots']`), and plugin CSS is injected with a
  * `<style>` element owned by a `ctx.effect` disposer instead of `ctx.styles`.
  * @module dsh-codex-plus/client
  */
@@ -60,7 +60,7 @@ const CSS = [
   '.cdxp-list{max-height:180px;overflow:auto;margin-top:6px;}',
 ].join('\n')
 
-const inject = ['timer', 'slots']
+const inject = ['std:timer', 'slots']
 
 /**
  * Read JSON from this plugin's own same-origin routes. The web server applies its browser
@@ -390,7 +390,7 @@ function apply(ctx) {
     return () => style.remove()
   })
   const controller = createController()
-  const timer = ctx.timer
+  const timer = ctx.std.timer
 
   function useController() {
     const [, force] = React.useState(0)
