@@ -9,8 +9,8 @@ assert.match(client, /const timer = ctx\.std\.timer/)
 assert.doesNotMatch(client, /ctx\.timer/)
 assert.equal(
   pkg.engines.dsh,
-  '^0.1.5-rc.2 || ^0.2.0-rc.1 || ^0.3.0-rc.1 || >=0.4.0-alpha.1 <0.5.0-0',
+  '^0.1.5-rc.2 || ^0.2.0-rc.1 || ^0.3.0-rc.1 || >=0.4.0-rc.1 <0.5.0-0',
 )
-assert.match(pkg.peerDependencies['@deepseek-ai/dsh-tools'], />=0\.4\.0-alpha\.1 <0\.5\.0-0/)
+assert.match(pkg.peerDependencies['@deepseek-ai/dsh-tools'], />=0\.4\.0-rc\.1 <0\.5\.0-0/)
 
 console.log('compatibility checks passed')
